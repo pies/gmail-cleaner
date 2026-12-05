@@ -7,10 +7,11 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"ninozaur/gmail-cleaner/internal/store"
+	"github.com/pies/gmail-cleaner/internal/store"
 )
 
 var ageOptions = []string{"Any age", "Older than 1 month", "Older than 3 months", "Older than 6 months", "Older than 1 year", "Older than 2 years"}
@@ -31,6 +32,7 @@ type detailPanel struct {
 	age       *widget.Select
 	keepStar  *widget.Check
 	keepAtt   *widget.Check
+	keepLabel *widget.Check
 	matchInfo *widget.Label
 	addBtn    *widget.Button
 	gmailBtn  *widget.Button
@@ -47,11 +49,13 @@ func newDetailPanel(a *App, onSettings func()) *detailPanel {
 	t.selInfo = widget.NewLabel("")
 	t.selInfo.Wrapping = fyne.TextWrapWord
 	t.age = widget.NewSelect(ageOptions, func(string) { t.settingsChanged() })
-	t.age.SetSelected(ageOptions[0])
+	t.age.SetSelected("Older than 6 months")
 	t.keepStar = widget.NewCheck("Keep starred and important", func(bool) { t.settingsChanged() })
 	t.keepStar.SetChecked(true)
 	t.keepAtt = widget.NewCheck("Keep with attachments", func(bool) { t.settingsChanged() })
 	t.keepAtt.SetChecked(true)
+	t.keepLabel = widget.NewCheck("Keep mail with my own labels", func(bool) { t.settingsChanged() })
+	t.keepLabel.SetChecked(true)
 	t.matchInfo = widget.NewLabel("")
 	t.matchInfo.Wrapping = fyne.TextWrapWord
 	t.addBtn = widget.NewButtonWithIcon("Add to basket (Ctrl+B)", theme.ContentAddIcon(), t.onAdd)
@@ -61,7 +65,7 @@ func newDetailPanel(a *App, onSettings func()) *detailPanel {
 
 	t.preview = newPreview(a, "")
 	t.pane = container.NewBorder(container.NewVBox(
-		t.selTitle, t.selInfo, t.age, t.keepStar, t.keepAtt, t.matchInfo, t.addBtn,
+		t.selTitle, t.selInfo, t.age, t.keepStar, t.keepAtt, t.keepLabel, t.matchInfo, t.addBtn,
 		container.NewGridWithColumns(2, t.gmailBtn, t.unsubBtn), widget.NewSeparator(),
 	), nil, nil, nil, t.preview.content)
 	t.pane.Hide()
@@ -82,7 +86,7 @@ func (t *detailPanel) rules() []store.Rule {
 
 func (t *detailPanel) rule(s store.SenderStats) store.Rule {
 	return store.Rule{Kind: t.kind, Value: s.Key, Category: s.Category, OlderThanMonths: ageMonths[t.age.Selected],
-		KeepStarred: t.keepStar.Checked, KeepAttachments: t.keepAtt.Checked}
+		KeepStarred: t.keepStar.Checked, KeepAttachments: t.keepAtt.Checked, KeepLabelled: t.keepLabel.Checked}
 }
 
 // load finds out who has messages the settings match. Call it when the
@@ -180,9 +184,32 @@ func (t *detailPanel) updateMatch() {
 }
 
 func (t *detailPanel) onAdd() {
-	if len(t.sel) > 0 {
-		t.app.basket.add(t.rules())
+	if len(t.sel) == 0 {
+		return
 	}
+	if t.kind == "domain" {
+		for _, s := range t.sel {
+			if sharedDomains[strings.ToLower(s.Key)] {
+				msg := fmt.Sprintf("%s is a mail service many people use. This rule covers mail from everyone with an address there, friends and family included.\n\nAdd it anyway?", s.Key)
+				dialog.ShowConfirm("Shared mail domain", msg, func(ok bool) {
+					if ok {
+						t.app.basket.add(t.rules())
+					}
+				}, t.app.win)
+				return
+			}
+		}
+	}
+	t.app.basket.add(t.rules())
+}
+
+// sharedDomains are free mail services: a domain rule for one of them covers people, not one sender.
+var sharedDomains = map[string]bool{
+	"gmail.com": true, "googlemail.com": true, "outlook.com": true, "hotmail.com": true, "live.com": true,
+	"msn.com": true, "yahoo.com": true, "icloud.com": true, "me.com": true, "mac.com": true, "aol.com": true,
+	"proton.me": true, "protonmail.com": true, "gmx.com": true, "gmx.de": true, "gmx.net": true, "web.de": true,
+	"mail.ru": true, "yandex.ru": true, "wp.pl": true, "o2.pl": true, "onet.pl": true, "interia.pl": true,
+	"poczta.fm": true, "op.pl": true, "tlen.pl": true, "zoho.com": true, "fastmail.com": true,
 }
 
 func (t *detailPanel) onGmail() {

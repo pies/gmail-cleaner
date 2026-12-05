@@ -13,8 +13,8 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"ninozaur/gmail-cleaner/internal/mail"
-	"ninozaur/gmail-cleaner/internal/store"
+	"github.com/pies/gmail-cleaner/internal/mail"
+	"github.com/pies/gmail-cleaner/internal/store"
 )
 
 // basketTab collects rules; nothing touches Gmail until "Move to Trash".
@@ -199,7 +199,18 @@ func (t *basketTab) onTrash() {
 			if err != nil {
 				return err
 			}
-			moved, err = t.app.client.Trash(ctx, fresh, p)
+			// Only what was confirmed: mail that arrived since, or now matches, waits for the next time.
+			confirmed := make(map[string]bool, len(ids))
+			for _, id := range ids {
+				confirmed[id] = true
+			}
+			var still []string
+			for _, id := range fresh {
+				if confirmed[id] {
+					still = append(still, id)
+				}
+			}
+			moved, err = t.app.client.Trash(ctx, still, p)
 			return err
 		}, func(err error) {
 			if err == nil {

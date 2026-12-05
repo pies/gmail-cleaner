@@ -8,7 +8,7 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/widget"
 
-	"ninozaur/gmail-cleaner/internal/store"
+	"github.com/pies/gmail-cleaner/internal/store"
 )
 
 type overviewTab struct {

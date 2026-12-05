@@ -11,8 +11,8 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
 
-	"ninozaur/gmail-cleaner/internal/store"
-	"ninozaur/gmail-cleaner/internal/ui"
+	"github.com/pies/gmail-cleaner/internal/store"
+	"github.com/pies/gmail-cleaner/internal/ui"
 )
 
 //go:embed assets/icon.svg

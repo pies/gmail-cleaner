@@ -16,9 +16,9 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"ninozaur/gmail-cleaner/internal/auth"
-	"ninozaur/gmail-cleaner/internal/mail"
-	"ninozaur/gmail-cleaner/internal/store"
+	"github.com/pies/gmail-cleaner/internal/auth"
+	"github.com/pies/gmail-cleaner/internal/mail"
+	"github.com/pies/gmail-cleaner/internal/store"
 )
 
 type App struct {
@@ -32,6 +32,7 @@ type App struct {
 
 	status   *widget.Label
 	progress *widget.ProgressBar
+	stopBtn  *widget.Button
 	syncBtn  *widget.Button
 	fastBtn  *widget.Button
 	toast    *toast
@@ -61,7 +62,14 @@ func build(fa fyne.App, st *store.Store, cfgDir string) *App {
 	a.syncBtn = widget.NewButtonWithIcon("Sync", theme.ViewRefreshIcon(), a.onSync)
 	a.fastBtn = widget.NewButtonWithIcon("Fast download", theme.DownloadIcon(), a.onFast)
 	logout := widget.NewButtonWithIcon("Log out", theme.LogoutIcon(), a.onLogout)
-	top := container.NewBorder(nil, nil, container.NewHBox(a.syncBtn, a.fastBtn), logout, container.NewVBox(a.status, a.progress))
+	a.stopBtn = widget.NewButtonWithIcon("Stop", theme.MediaStopIcon(), func() {
+		if a.cancel != nil {
+			a.cancel() // a sync continues where it stopped next time
+		}
+	})
+	a.stopBtn.Hide()
+	top := container.NewBorder(nil, nil, container.NewHBox(a.syncBtn, a.fastBtn), logout,
+		container.NewVBox(a.status, container.NewBorder(nil, nil, nil, a.stopBtn, a.progress)))
 
 	a.basket = newBasketTab(a)
 	a.overview = newOverviewTab(a)
@@ -177,6 +185,7 @@ func (a *App) runTask(fn func(ctx context.Context, p mail.Progress) error, done 
 	a.fastBtn.Disable()
 	a.progress.SetValue(0)
 	a.progress.Show()
+	a.stopBtn.Show()
 
 	var last time.Time
 	progress := func(stage string, n, total int) {
@@ -201,6 +210,7 @@ func (a *App) runTask(fn func(ctx context.Context, p mail.Progress) error, done 
 			a.syncBtn.Enable()
 			a.fastBtn.Enable()
 			a.progress.Hide()
+			a.stopBtn.Hide()
 			a.showLastSync()
 			if auth.IsExpired(err) {
 				a.client = nil // the next task logs in again
@@ -304,6 +314,10 @@ func (a *App) showError(err error) {
 	}
 	if errors.Is(err, auth.ErrNoCredentials) {
 		a.showSetup()
+		return
+	}
+	if auth.IsExpired(err) {
+		dialog.ShowInformation("Login expired", "Google ended the login. Apps in Testing status are logged out after 7 days.\n\nClick Sync to log in again.", a.win)
 		return
 	}
 	dialog.ShowError(err, a.win)

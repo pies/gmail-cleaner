@@ -112,7 +112,7 @@ func (s *Store) Senders(q SenderQuery) ([]SenderStats, error) {
 	if q.ByDomain {
 		key = "from_domain"
 	}
-	var where []string
+	where := []string{notOwn}
 	var args []any
 	if q.Search != "" {
 		where = append(where, "(from_addr LIKE ? OR from_name LIKE ?)")
@@ -140,10 +140,7 @@ func (s *Store) Senders(q SenderQuery) ([]SenderStats, error) {
 	if q.Limit <= 0 {
 		q.Limit = 5000
 	}
-	w := ""
-	if len(where) > 0 {
-		w = "WHERE " + strings.Join(where, " AND ")
-	}
+	w := "WHERE " + strings.Join(where, " AND ")
 	query := fmt.Sprintf(`SELECT %s AS k, MAX(from_name), COUNT(*) AS c, SUM(size) AS b, SUM(unread) AS u,
 		MAX(date) AS n, MAX(list_unsub) FROM messages %s GROUP BY k %s ORDER BY %s LIMIT %d`,
 		key, w, having, order, q.Limit)
@@ -279,6 +276,7 @@ type Rule struct {
 	OlderThanMonths int    // 0 = any age
 	KeepStarred     bool   // skip starred and important messages
 	KeepAttachments bool   // skip messages with attachments
+	KeepLabelled    bool   // skip messages with any of the user's own labels
 }
 
 func (r Rule) String() string {
@@ -300,6 +298,9 @@ func (r Rule) String() string {
 	}
 	if r.KeepAttachments {
 		b.WriteString(", keep with attachments")
+	}
+	if r.KeepLabelled {
+		b.WriteString(", keep labelled")
 	}
 	return b.String()
 }
@@ -328,8 +329,13 @@ func (r Rule) who() (conds []string, args []any) {
 	return conds, args
 }
 
+// notOwn leaves out the user's own sent mail and drafts: they are never trashed, and the user's own
+// address doesn't show up as a sender.
+const notOwn = "labels NOT LIKE '%,SENT,%' AND labels NOT LIKE '%,DRAFT,%'"
+
 // settings returns the conditions that don't depend on whose mail it is.
 func (r Rule) settings() (conds []string, args []any) {
+	conds = append(conds, notOwn)
 	if r.OlderThanMonths > 0 {
 		conds = append(conds, "date < ?")
 		args = append(args, time.Now().AddDate(0, -r.OlderThanMonths, 0).UnixMilli())
@@ -339,6 +345,9 @@ func (r Rule) settings() (conds []string, args []any) {
 	}
 	if r.KeepAttachments {
 		conds = append(conds, "labels NOT LIKE '%,"+LabelAttachment+",%'")
+	}
+	if r.KeepLabelled {
+		conds = append(conds, "labels NOT LIKE '%,Label\\_%' ESCAPE '\\'") // user labels have ids Label_<n>
 	}
 	return conds, args
 }

@@ -1,4 +1,4 @@
-module ninozaur/gmail-cleaner
+module github.com/pies/gmail-cleaner
 
 go 1.27.3
 

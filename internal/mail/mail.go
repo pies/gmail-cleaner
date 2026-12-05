@@ -19,7 +19,7 @@ import (
 	"google.golang.org/api/googleapi"
 	"google.golang.org/api/option"
 
-	"ninozaur/gmail-cleaner/internal/store"
+	"github.com/pies/gmail-cleaner/internal/store"
 )
 
 const (

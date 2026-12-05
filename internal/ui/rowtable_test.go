@@ -10,7 +10,7 @@ import (
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
 
-	"ninozaur/gmail-cleaner/internal/store"
+	"github.com/pies/gmail-cleaner/internal/store"
 )
 
 // Clicks go through the same mouse events as in the real window.
@@ -22,7 +22,7 @@ func TestMultiSelect(t *testing.T) {
 	defer st.Close()
 	var msgs []store.Message
 	for i, id := range []string{"a", "b", "c", "d", "e"} {
-		msgs = append(msgs, store.Message{ID: id, FromAddr: id + "@x.y", FromDomain: "x.y", Date: time.Now(), Size: int64(100 - i)})
+		msgs = append(msgs, store.Message{ID: id, FromAddr: id + "@x.y", FromDomain: "x.y", Date: sevenMonthsAgo, Size: int64(100 - i)})
 	}
 	msgs[1].Labels = []string{store.LabelAttachment}
 	st.Upsert(msgs)
@@ -95,7 +95,7 @@ func TestCategoriesTab(t *testing.T) {
 	}
 	defer st.Close()
 	msg := func(id, from, category string) store.Message {
-		return store.Message{ID: id, FromAddr: from, Date: time.Now(), Size: 1, Labels: []string{"CATEGORY_" + category}}
+		return store.Message{ID: id, FromAddr: from, Date: sevenMonthsAgo, Size: 1, Labels: []string{"CATEGORY_" + category}}
 	}
 	st.Upsert([]store.Message{
 		msg("1", "a@x.y", "PROMOTIONS"), msg("2", "a@x.y", "PROMOTIONS"), msg("3", "b@x.y", "PROMOTIONS"),
@@ -139,8 +139,8 @@ func TestAddButton(t *testing.T) {
 	}
 	defer st.Close()
 	st.Upsert([]store.Message{
-		{ID: "1", FromAddr: "a@x.y", Date: time.Now(), Size: 2, Labels: []string{"STARRED"}},
-		{ID: "2", FromAddr: "b@x.y", Date: time.Now(), Size: 1},
+		{ID: "1", FromAddr: "a@x.y", Date: sevenMonthsAgo, Size: 2, Labels: []string{"STARRED"}},
+		{ID: "2", FromAddr: "b@x.y", Date: sevenMonthsAgo, Size: 1},
 	})
 	fa := test.NewApp()
 	defer fa.Quit()
@@ -215,3 +215,6 @@ func TestAddButton(t *testing.T) {
 		t.Error("largest: still enabled after adding")
 	}
 }
+
+// The detail panel starts at "Older than 6 months".
+var sevenMonthsAgo = time.Now().AddDate(0, -7, 0)

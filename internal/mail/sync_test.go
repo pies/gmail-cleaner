@@ -16,7 +16,7 @@ import (
 
 	"google.golang.org/api/option"
 
-	"ninozaur/gmail-cleaner/internal/store"
+	"github.com/pies/gmail-cleaner/internal/store"
 )
 
 // A sync that continues an interrupted one must survive rate limiting and

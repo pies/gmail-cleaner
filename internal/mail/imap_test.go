@@ -16,7 +16,7 @@ import (
 	"github.com/emersion/go-imap"
 	"github.com/emersion/go-imap/client"
 
-	"ninozaur/gmail-cleaner/internal/store"
+	"github.com/pies/gmail-cleaner/internal/store"
 )
 
 const baseID = 1278455344230334865 // a realistic X-GM-MSGID, above 2^53
