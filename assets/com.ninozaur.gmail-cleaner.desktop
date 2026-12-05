@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Gmail Cleaner
+Comment=See what fills your Gmail and clean it up
+Exec=@BIN@
+Icon=com.ninozaur.gmail-cleaner
+Terminal=false
+Categories=Network;Email;
+StartupWMClass=Gmail Cleaner
