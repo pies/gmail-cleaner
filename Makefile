@@ -1,5 +1,5 @@
 # Needs: Go, gcc, and Fyne's X11/GL headers:
-#   sudo apt install gcc libgl1-mesa-dev xorg-dev libxkbcommon-dev
+#   sudo apt install gcc libgl1-mesa-dev xorg-dev libxkbcommon-dev libwayland-dev
 build:
 	go build -o gmail-cleaner .
 

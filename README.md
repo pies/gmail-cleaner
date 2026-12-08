@@ -31,13 +31,13 @@ Google warns that the app is unverified. That is expected for your own app: cont
 
 ## Build
 
-Or build it yourself. You need Go 1.27 or later ([go.dev/dl](https://go.dev/dl/)), a C compiler and the X11/OpenGL headers Fyne uses:
+Or build it yourself. You need Go 1.27 or later ([go.dev/dl](https://go.dev/dl/)), a C compiler and the X11, Wayland and OpenGL headers Fyne uses:
 
 ```sh
-sudo apt install gcc libgl1-mesa-dev xorg-dev libxkbcommon-dev            # Debian, Ubuntu
+sudo apt install gcc libgl1-mesa-dev xorg-dev libxkbcommon-dev libwayland-dev   # Debian, Ubuntu
 sudo dnf install gcc libXcursor-devel libXrandr-devel mesa-libGL-devel \
-  libXi-devel libXinerama-devel libXxf86vm-devel libxkbcommon-devel      # Fedora
-sudo pacman -S gcc libxcursor libxrandr libxinerama libxi mesa libxkbcommon  # Arch
+  libXi-devel libXinerama-devel libXxf86vm-devel libxkbcommon-devel wayland-devel   # Fedora
+sudo pacman -S gcc libxcursor libxrandr libxinerama libxi mesa libxkbcommon wayland   # Arch
 ```
 
 Then:
