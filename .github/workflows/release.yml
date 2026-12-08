@@ -1,0 +1,64 @@
+# Builds Gmail Cleaner for Linux on x86-64 and ARM64. A tag such as v1.2.0 makes a release with both
+# archives; run by hand, it only builds them (artifacts).
+# It builds on Ubuntu 22.04, so the binary runs on that and any newer Linux (glibc 2.35 or later).
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    container: ubuntu:22.04
+    steps:
+      - name: Install the build tools and Fyne's X11 and OpenGL headers
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates git gcc libc6-dev pkg-config libgl1-mesa-dev xorg-dev libxkbcommon-dev
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Test
+        run: go test ./...
+      - name: Build
+        run: go build -trimpath -ldflags=-s -o gmail-cleaner .
+      - name: Pack
+        run: |
+          dir=gmail-cleaner-linux-${{ matrix.arch }}
+          mkdir -p "$dir/assets"
+          cp gmail-cleaner install.sh README.md LICENSE "$dir/"
+          cp assets/icon.svg assets/com.ninozaur.gmail-cleaner.desktop "$dir/assets/"
+          tar czf "$dir.tar.gz" "$dir"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: linux-${{ matrix.arch }}
+          path: gmail-cleaner-linux-${{ matrix.arch }}.tar.gz
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: dist
+          merge-multiple: true
+      - name: A release for the tag
+        run: gh release create "$GITHUB_REF_NAME" --title "${GITHUB_REF_NAME#v}" --generate-notes dist/*.tar.gz

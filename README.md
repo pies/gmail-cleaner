@@ -13,6 +13,13 @@ A Linux desktop app (Go + Fyne) that shows what fills your Gmail and moves unwan
 
 Only headers are downloaded (From, Subject, List-Unsubscribe, date, size, labels). Message bodies are never read. Everything is stored locally in `~/.local/share/gmail-cleaner/mail.db`. The app can't delete mail permanently: it uses the `gmail.modify` scope, which allows only moving to the Trash.
 
+## Install
+
+Download `gmail-cleaner-linux-x86_64.tar.gz` (or `gmail-cleaner-linux-aarch64.tar.gz` for ARM) from
+[Releases](https://github.com/pies/gmail-cleaner/releases/latest), unpack it, and run `./install.sh` in
+the unpacked folder. The app goes to `~/.local/bin`, with a launcher in the app grid. It runs on Linux
+with glibc 2.35 or later (Ubuntu 22.04, Debian 12, Fedora 36 and newer).
+
 ## One-time Google setup
 
 1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and enable the **Gmail API**.
@@ -24,7 +31,7 @@ Google warns that the app is unverified. That is expected for your own app: cont
 
 ## Build
 
-You need Go 1.27 or later ([go.dev/dl](https://go.dev/dl/)), a C compiler and the X11/OpenGL headers Fyne uses:
+Or build it yourself. You need Go 1.27 or later ([go.dev/dl](https://go.dev/dl/)), a C compiler and the X11/OpenGL headers Fyne uses:
 
 ```sh
 sudo apt install gcc libgl1-mesa-dev xorg-dev libxkbcommon-dev            # Debian, Ubuntu
